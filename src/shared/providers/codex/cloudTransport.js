@@ -38,7 +38,8 @@ function loadCredential(home) {
     if (typeof user === 'string' && user) { userId = user; break; }
   }
   if (c.isFedrampAccount) throw error('UNSUPPORTED_ACCOUNT_ROUTE');
-  return { ...c, userId, fileHash: hash, file, scopeFingerprint: createHash('sha256').update(JSON.stringify([c.accountId, userId])).digest('hex') };
+  const userClaim = typeof userId === 'string' ? userId : '';
+  return { ...c, userId, fileHash: hash, file, scopeFingerprint: createHash('sha256').update(c.accountId).update('\0').update(userClaim).digest('hex') };
 }
 function cachedReferences(home, credential) {
   // Never treat a stale/mismatched desktop cache as live service inventory.

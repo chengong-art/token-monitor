@@ -164,6 +164,17 @@ test('credential changes invalidate the entire connection without exposing conte
   try { await rpc.initialize(); f.change(); assert.throws(() => rpc.assertIdentity(), { code: 'LOGIN_CHANGED' }); }
   finally { await rpc.close(); }
 });
+test('credential scope fingerprint ignores JWT material and binds account identity only', (t) => {
+  const { loadCredential } = require('../../src/shared/providers/codex/cloudTransport');
+  const { createHash } = require('node:crypto');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-cloud-cred-')); t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const accountId = id(90), accessToken = 'x'.repeat(64);
+  fs.writeFileSync(path.join(home, 'auth.json'), JSON.stringify({ tokens: { account_id: accountId, access_token: accessToken } }));
+  const cred = loadCredential(home);
+  assert.equal(cred.scopeFingerprint, createHash('sha256').update(accountId).update('\0').update('').digest('hex'));
+  assert.equal(cred.userId, null);
+  assert.equal(cred.accessToken, accessToken);
+});
 test('server-side approval request is rejected and not executed', async () => {
   const f = fixtureDeps(), rpc = new CloudTransport({ budgetMs: 1000, timeoutMs: 500 }, f.deps);
   try { await rpc.initialize(); rpc.onMessage(JSON.stringify({ id: 'server-request', method: 'item/permissions/requestApproval', params: { text: 'SECRET' } }));
